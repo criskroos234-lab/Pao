@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Para ti 💖</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Arial', sans-serif;
+      background: radial-gradient(circle at top, #ff00cc, #33001b);
+      color: #fff;
+      text-align: center;
+      overflow-x: hidden;
+    }
+
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      background: rgba(0,0,0,0.6);
+    }
+
+    h1, h2 {
+      text-shadow: 0 0 10px #ff2e88, 0 0 20px #ff2e88;
+    }
+
+    button {
+      margin-top: 20px;
+      padding: 15px 35px;
+      font-size: 1.1rem;
+      background: #ff2e88;
+      border: none;
+      border-radius: 30px;
+      color: white;
+      box-shadow: 0 0 15px #ff2e88;
+    }
+
+    section {
+      padding: 40px 20px;
+    }
+
+    .card {
+      background: rgba(0,0,0,0.5);
+      border-radius: 25px;
+      padding: 30px;
+      max-width: 600px;
+      margin: auto;
+      box-shadow: 0 0 25px rgba(255,46,136,0.6);
+    }
+
+    canvas {
+      background: radial-gradient(circle at top, #111, #000);
+      border-radius: 20px;
+      margin-top: 20px;
+      box-shadow: 0 0 25px #ff2e88;
+      touch-action: none;
+    }
+
+    .hidden { display: none; }
+
+    .final {
+      font-size: 1.6rem;
+      margin-top: 20px;
+      animation: latido 1s infinite alternate;
+      text-shadow: 0 0 10px #ff2e88;
+    }
+
+    @keyframes latido {
+      from { transform: scale(1); }
+      to { transform: scale(1.1); }
+    }
+
+    .heart-bg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .heart {
+      position: absolute;
+      color: #ff2e88;
+      font-size: 20px;
+      animation: flotar 6s linear infinite;
+      opacity: 0.7;
+    }
+
+    @keyframes flotar {
+      from { transform: translateY(100vh); }
+      to { transform: translateY(-10vh); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="heart-bg" id="heartBg"></div>
+
+<div class="hero" id="hero">
+  <h1>¿Ya acéptame? 💕</h1>
+  <p>Esto no es Netflix… pero puede ser nuestra historia 💖</p>
+  <button onclick="iniciar()">Empezar</button>
+</div>
+
+<section id="contenido" class="hidden">
+
+  <div class="card">
+    <h2>Una verdad 💌</h2>
+    <p>
+      La verdad no sabía si elegí bien la canción…<br>
+      pero pensé en ti, y eso es lo que importa.<br><br>
+      Ya acéptame jaja… ¿me dejas intentar ser el amor de tu vida?
+    </p>
+    <button onclick="reproducirMusica()">🎵 Reproducir canción</button>
+    <audio id="musica" src="cancion.mp3" playsinline></audio>
+  </div>
+
+  <section>
+    <h2>Mini juego 💗</h2>
+    <p>Atrapa 10 corazones neon en 25 segundos<br>o me debes besos 😘</p>
+    <canvas id="game" width="320" height="320"></canvas>
+    <p id="timer"></p>
+  </section>
+
+  <section id="resultado" class="hidden"></section>
+</section>
+
+<script>
+  function iniciar() {
+    document.getElementById('hero').style.display = 'none';
+    document.getElementById('contenido').classList.remove('hidden');
+  }
+
+  function reproducirMusica() {
+    const audio = document.getElementById('musica');
+    audio.currentTime = 0;
+    audio.play();
+  }
+
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+
+  let player = { x: 160, y: 160, r: 16 };
+  let hearts = [];
+  let score = 0;
+  let time = 25;
+  let gameOver = false;
+
+  function crearCorazones() {
+    hearts = [];
+    for (let i = 0; i < 5; i++) {
+      hearts.push({
+        x: Math.random() * 280 + 20,
+        y: Math.random() * 280 + 20,
+        r: 14,
+        vx: (Math.random() * 2 - 1) * 3,
+        vy: (Math.random() * 2 - 1) * 3
+      });
+    }
+  }
+
+  crearCorazones();
+
+  canvas.addEventListener('touchmove', e => {
+    const rect = canvas.getBoundingClientRect();
+    const touch = e.touches[0];
+    player.x = touch.clientX - rect.left;
+    player.y = touch.clientY - rect.top;
+  });
+
+  function drawHeart(x, y, size) {
+    ctx.fillStyle = '#ff2e88';
+    ctx.shadowColor = '#ff2e88';
+    ctx.shadowBlur = 15;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.bezierCurveTo(x - size, y - size, x - size * 2, y + size / 2, x, y + size * 2);
+    ctx.bezierCurveTo(x + size * 2, y + size / 2, x + size, y - size, x, y);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  function draw() {
+    if (gameOver) return;
+
+    ctx.clearRect(0, 0, 320, 320);
+
+    drawHeart(player.x, player.y, player.r);
+
+    hearts.forEach(h => {
+      h.x += h.vx;
+      h.y += h.vy;
+      if (h.x < 20 || h.x > 300) h.vx *= -1;
+      if (h.y < 20 || h.y > 300) h.vy *= -1;
+
+      drawHeart(h.x, h.y, h.r);
+
+      const dx = player.x - h.x;
+      const dy = player.y - h.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < player.r + h.r) {
+        score++;
+        h.x = Math.random() * 280 + 20;
+        h.y = Math.random() * 280 + 20;
+      }
+    });
+
+    ctx.fillStyle = '#fff';
+    ctx.fillText('💖 ' + score, 10, 20);
+
+    requestAnimationFrame(draw);
+  }
+
+  draw();
+
+  const timerInterval = setInterval(() => {
+    time--;
+    document.getElementById('timer').innerText = 'Tiempo: ' + time;
+    if (time <= 0) {
+      gameOver = true;
+      clearInterval(timerInterval);
+      finalizarJuego();
+    }
+  }, 1000);
+
+  function finalizarJuego() {
+    const resultado = document.getElementById('resultado');
+    resultado.classList.remove('hidden');
+    if (score >= 10) {
+      resultado.innerHTML = '<p class="final">Ganaste 💖 dame una oportunidad ✨</p>';
+    } else {
+      resultado.innerHTML = '<p class="final">Perdiste 😘 me debes unos besos…</p>';
+    }
+    resultado.innerHTML += '<p>Espero te guste, porque yo sí quiero algo bien contigo 💕</p>';
+  }
+
+  // corazones flotando fondo
+  const bg = document.getElementById('heartBg');
+  setInterval(() => {
+    const h = document.createElement('div');
+    h.className = 'heart';
+    h.innerText = '❤';
+    h.style.left = Math.random() * 100 + 'vw';
+    h.style.fontSize = Math.random() * 20 + 15 + 'px';
+    bg.appendChild(h);
+    setTimeout(() => h.remove(), 6000);
+  }, 500);
+</script>
+
+</body>
+</html>
